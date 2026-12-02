@@ -16,7 +16,8 @@
   - Terima: `grep` tidak menemukan `sm.luma.local` maupun `raw.githubusercontent`; `bash -n` lolos untuk semua `.sh`; `git diff` terhadap file asli hanya berisi penggantian URL; pertanyaan Q-001 dicatat ke pengguna.
   - Catatan penyelesaian (2026-11-14): kelima file sudah berada di `agent/` dari impor awal; `sed` bagian 4.2 dijalankan atas 9 literal URL (2 di `luma_agent.sh`, 4 di `luma_install.sh`, 2 di `luma_update.sh`, 1 di `luma_uninstall.sh`); `agent/README.md` diberi bagian "Provenance and repository notes". Prasyarat T-000 belum tercentang dan `make lint` / `make test` belum tersedia (`AGENT.md` 6) — lihat DECISIONS.md Q-008.
 
-- [ ] **T-002 — Konfigurasi, logging, server dasar** · *T-000*
+- [x] **T-002 — Konfigurasi, logging, server dasar** · *T-000*
+  - Catatan penyelesaian (2026-11-22): `internal/config` (env → struct, validasi `LUMA_BASE_URL`/`LUMA_SECRET_KEY` base64 ketat via `base64.StdEncoding`, error tanpa mencetak nilai), logging `slog` JSON, `cmd/luma/main.go` dengan graceful shutdown SIGTERM/SIGINT, `GET /healthz` → 200, middleware request ID + recover + logging. Tes konfigurasi table-driven di `config_test.go`/`env_test.go`; `go vet ./...` bersih dan `go test ./...` hijau. Prasyarat T-000 masih belum tercentang (`make lint`/`make test` belum ada) — lihat DECISIONS.md Q-008.
   - Refs: `DEPLOYMENT.md` 1, `CONVENTIONS.md` 3
   - Buat: `internal/config` (env → struct, validasi, error jelas), `slog` JSON, `cmd/luma/main.go` dengan graceful shutdown (`SIGTERM`), `GET /healthz`, middleware request ID + recover + logging.
   - Terima: start gagal dengan pesan jelas bila `LUMA_BASE_URL`/`LUMA_SECRET_KEY` hilang atau invalid (tanpa mencetak nilai); tes konfigurasi table-driven; `/healthz` → `200`.
