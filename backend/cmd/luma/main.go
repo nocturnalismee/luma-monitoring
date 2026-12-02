@@ -11,6 +11,7 @@ import (
 	"syscall"
 
 	"github.com/nocturnalismee/luma-monitoring/backend/internal/config"
+	"github.com/nocturnalismee/luma-monitoring/backend/internal/db"
 	"github.com/nocturnalismee/luma-monitoring/backend/internal/server"
 )
 
@@ -35,7 +36,21 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	handler := server.NewHandler(cfg, log, nil) // DB check wired in T-003.
+	// Database: writer + read-only reader handles and embedded migrations
+	// (DATABASE.md 1-2, T-003).
+	writer, reader, err := db.Open(cfg.DBPath)
+	if err != nil {
+		return err
+	}
+	defer writer.Close()
+	defer reader.Close()
+	if err := db.Migrate(ctx, writer); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+
+	handler := server.NewHandler(cfg, log, func(ctx context.Context) error {
+		return db.Ping(ctx, writer, reader)
+	})
 	return server.Run(ctx, cfg, log, handler)
 }
 

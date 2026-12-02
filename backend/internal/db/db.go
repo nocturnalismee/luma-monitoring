@@ -152,8 +152,8 @@ func inTx(ctx context.Context, w *sql.DB, fn func(tx *sql.Tx) error) error {
 // strings, so a line-aware split is sufficient and keeps errors attributable.
 func splitStatements(script string) []string {
 	var out []string
-	for _, part := range strings.Split(script, ";") {
-		if s := stripComments(part); strings.TrimSpace(s) != "" {
+	for _, part := range strings.Split(stripComments(script), ";") {
+		if s := strings.TrimSpace(part); s != "" {
 			out = append(out, s)
 		}
 	}
