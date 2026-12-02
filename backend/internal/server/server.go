@@ -31,6 +31,10 @@ func NewHandler(cfg *config.Config, log *slog.Logger, db DBCheck) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthzHandler(db, cfg.SessionTTL))
+	// Embedded frontend with SPA fallback for every other GET path
+	// (FRONTEND.md 9, T-004). API/ingest routes registered by later tasks
+	// take precedence over this catch-all in ServeMux.
+	mux.Handle("/", web.Handler())
 	return Chain(mux, RequestID, Recover(log), Logging(log))
 }
 
