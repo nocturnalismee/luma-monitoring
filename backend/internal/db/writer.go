@@ -25,6 +25,19 @@ func NewWriter(db *sql.DB) *Writer { return &Writer{db: db} }
 // Prefer the reader handle for ordinary reads.
 func (w *Writer) DB() *sql.DB { return w.db }
 
+// Ping verifies both handles answer with SELECT 1; used by /healthz (T-003).
+func Ping(ctx context.Context, writer, reader *sql.DB) error {
+	for _, pair := range []struct {
+		name string
+		db   *sql.DB
+	}{{"writer", writer}, {"reader", reader}} {
+		if err := pair.db.PingContext(ctx); err != nil {
+			return fmt.Errorf("db ping %s: %w", pair.name, err)
+		}
+	}
+	return nil
+}
+
 // Do runs fn inside one transaction on the single writer connection. Calls
 // arriving concurrently queue behind each other (MaxOpenConns(1)) rather than
 // failing. If fn returns an error the transaction is rolled back.

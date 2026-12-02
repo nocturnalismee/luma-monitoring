@@ -22,10 +22,11 @@
   - Buat: `internal/config` (env → struct, validasi, error jelas), `slog` JSON, `cmd/luma/main.go` dengan graceful shutdown (`SIGTERM`), `GET /healthz`, middleware request ID + recover + logging.
   - Terima: start gagal dengan pesan jelas bila `LUMA_BASE_URL`/`LUMA_SECRET_KEY` hilang atau invalid (tanpa mencetak nilai); tes konfigurasi table-driven; `/healthz` → `200`.
 
-- [ ] **T-003 — Database dan migrasi** · *T-002*
+- [x] **T-003 — Database dan migrasi** · *T-002*
   - Refs: `DATABASE.md` 1-3
   - Buat: `internal/db` (writer 1 koneksi, reader read-only, pragma via DSN), runner migrasi ter-*embed* (`schema_migrations`), `0001_init.sql` (salin skema bagian 3), `writer.Do(fn)`.
   - Terima: migrasi berjalan idempoten; tes memastikan `PRAGMA journal_mode` = `wal` dan `foreign_keys` = 1; tes memastikan pembaca tidak bisa menulis; tes dua `writer.Do` bersamaan berjalan berurutan tanpa `database is locked`.
+  - Catatan penyelesaian (2026-12-02): `internal/db` (`Open` writer MaxOpenConns(1) + reader `mode=ro`, pragma via DSN, `checkPragmas`), runner `Migrate` ter-embed dengan `schema_migrations` (idempoten, satu transaksi per file), `migrations/0001_init.sql` (skema DATABASE.md 3), `Writer.Do(fn)`; wiring `cmd/luma/main.go` (buka DB + migrasi saat start, `/healthz` memakai `db.Ping`). Tes `internal/db`: migrasi idempoten, WAL & foreign_keys, reader ditolak menulis, dua `Do` paralel tanpa `database is locked`. Perbaikan bug: `splitStatements` kini menanggalkan komentar sebelum memisah titik-koma (komentar berisi titik-koma sempat memecah statement di tengah). Verifikasi: `go vet`, `gofmt`, `go build`, `go test ./...` hijau; smoke test biner: `/healthz` → 200 dengan DB termigrasi. Prasyarat T-000 masih belum tercentang — lihat DECISIONS.md Q-008.
 
 - [ ] **T-004 — Dockerfile dan deploy kosong** · *T-003*
   - Refs: `DEPLOYMENT.md` 2-3, 7, `FRONTEND.md` 9
